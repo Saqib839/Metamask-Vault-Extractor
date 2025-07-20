@@ -32,6 +32,34 @@ function waitForServer(url, timeout = 10000) {
   });
 }
 
+// Function to run decryption with retry logic
+function runDecryption() {
+  let maxRetries = 3;
+  let attempt = 0;
+  
+  while (attempt < maxRetries) {
+    attempt++;
+    console.log(`\n🔐 Running decryptor (attempt ${attempt}/${maxRetries})...`);
+    
+    try {
+      execSync('node decryption.js', { stdio: 'inherit' });
+      console.log('✅ Decryption completed successfully!');
+      return true; // Success
+    } catch (err) {
+      console.log(`❌ Decryption failed (attempt ${attempt}/${maxRetries})`);
+      
+      if (attempt < maxRetries) {
+        console.log('🔄 Retrying decryption...\n');
+      } else {
+        console.log('❌ Maximum decryption retry attempts reached.');
+        return false; // Failed
+      }
+    }
+  }
+  
+  return false;
+}
+
 (async () => {
   try {
     // 1. Start the Express server in background
@@ -51,9 +79,12 @@ function waitForServer(url, timeout = 10000) {
     console.log('🔍 Running extractor...');
     execSync('node extraction.js', { stdio: 'inherit' });
 
-    // 4. Run decryptor
-    console.log('\n🔐 Running decryptor...');
-    execSync('node decryption.js', { stdio: 'inherit' });
+    // 4. Run decryptor with retry logic
+    const decryptionSuccess = runDecryption();
+    
+    if (!decryptionSuccess) {
+      throw new Error('Decryption failed after maximum retry attempts');
+    }
 
     // 5. Check decrypted vault exists
     const vaultPath = path.join(os.tmpdir(), 'decrypted_vault.json');
@@ -69,5 +100,6 @@ function waitForServer(url, timeout = 10000) {
 
   } catch (err) {
     console.error('\n❌ Automation failed:', err.message);
+    process.exit(1);
   }
 })();

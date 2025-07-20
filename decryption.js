@@ -8,14 +8,12 @@ const readlineSync = require('readline-sync');
 const VAULT_PATH = path.join(os.tmpdir(), 'vault_dump.json');
 const decrypted_vault = path.join(os.tmpdir(), 'decrypted_vault.json');
 
-const PASSWORD = readlineSync.question('Enter your vault password: ', { hideEchoBack: true });
-
 // Decrypt function
-function decryptVault(encryptedData, ivBase64, saltBase64, iterations) {
+function decryptVault(encryptedData, ivBase64, saltBase64, iterations, password) {
   const iv = Buffer.from(ivBase64, "base64");
   const salt = Buffer.from(saltBase64, "base64");
 
-  const key = crypto.pbkdf2Sync(PASSWORD, salt, iterations, 32, "sha256");
+  const key = crypto.pbkdf2Sync(password, salt, iterations, 32, "sha256");
   const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
 
   const tagLength = 16;
@@ -38,7 +36,7 @@ function main() {
 
   if (!extractedVaultRaw) {
     console.error("❌ Could not find 'extracted_vault' in vault.json");
-    return;
+    return false;
   }
 
   const extracted = JSON.parse(extractedVaultRaw);
@@ -47,26 +45,68 @@ function main() {
 
   if (!encryptedData || !iv || !salt || !keyMetadata?.params?.iterations) {
     console.error("❌ Missing required fields in vault structure.");
-    return;
+    return false;
   }
 
-  try {
-    const decrypted = decryptVault(encryptedData, iv, salt, keyMetadata.params.iterations);
-    // console.log("Decrypted Vault:\n", decrypted);
+  let maxRetries = 300;
+  let attempt = 0;
+
+  while (attempt < maxRetries) {
+    attempt++;
+    
+    // Get password from user
+    const password = readlineSync.question(`Enter your vault password (attempt ${attempt}/${maxRetries}): `, { hideEchoBack: true });
+    
+    if (!password) {
+      console.log("❌ Password cannot be empty. Please try again.");
+      continue;
+    }
+
     try {
+      const decrypted = decryptVault(encryptedData, iv, salt, keyMetadata.params.iterations, password);
+      
+      try {
         const parsed = JSON.parse(decrypted);
+        console.log("\n✅ Decryption successful!");
         console.log("\nDecrypted Vault (pretty):\n", JSON.stringify(parsed, null, 2));
         try {
           fs.writeFileSync(decrypted_vault, JSON.stringify(parsed, null, 2));
+          console.log(`\n💾 Decrypted vault saved to: ${decrypted_vault}`);
         } catch (e) {
-          console.log("\n❌ Writing decrypted vault json failed")
+          console.log("\n❌ Writing decrypted vault json failed:", e.message);
         }
       } catch (e) {
+        console.log("\n✅ Decryption successful!");
         console.log("\nDecrypted Vault (raw):\n", decrypted);
+        try {
+          fs.writeFileSync(decrypted_vault, decrypted);
+          console.log(`\n💾 Decrypted vault saved to: ${decrypted_vault}`);
+        } catch (writeErr) {
+          console.log("\n❌ Writing decrypted vault failed:", writeErr.message);
+        }
       }
-  } catch (err) {
-    console.error("❌ Decryption failed:", err.message);
+      
+      return true; // Success
+      
+    } catch (err) {
+      console.error(`❌ Decryption failed (attempt ${attempt}/${maxRetries}):`, err.message);
+      
+      if (attempt < maxRetries) {
+        console.log("🔄 Please try again with a different password.\n");
+      } else {
+        console.log("❌ Maximum retry attempts reached. Decryption failed.");
+        return false;
+      }
+    }
   }
+  
+  return false;
 }
 
-main();
+// Export for use in main.js
+if (require.main === module) {
+  const success = main();
+  process.exit(success ? 0 : 1);
+}
+
+module.exports = { main };
