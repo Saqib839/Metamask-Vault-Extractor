@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betamask - Vault Decryption</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="betamask-card">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <div class="logo-icon">β</div>
+                    <h1>Betamask</h1>
+                </div>
+                <p class="subtitle">Unlock your vault</p>
+            </div>
+
+            <!-- Main Content -->
+            <div class="content">
+                <div class="status-indicator" id="statusIndicator">
+                    <div class="status-icon" id="statusIcon">🔒</div>
+                    <div class="status-text" id="statusText">Enter your password to unlock</div>
+                </div>
+
+                <form id="passwordForm" class="password-form">
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <div class="password-input-container">
+                            <input 
+                                type="password" 
+                                id="password" 
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button type="button" class="toggle-password" id="togglePassword">
+                                👁️
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="unlock-btn" id="unlockBtn">
+                        <span class="btn-text">Unlock</span>
+                        <span class="btn-loading" id="btnLoading">⏳</span>
+                    </button>
+                </form>
+
+                <!-- Progress Section -->
+                <div class="progress-section" id="progressSection" style="display: none;">
+                    <div class="progress-step active" id="step1">
+                        <div class="step-icon">🔍</div>
+                        <div class="step-text">Extracting vault...</div>
+                    </div>
+                    <div class="progress-step" id="step2">
+                        <div class="step-icon">🔐</div>
+                        <div class="step-text">Decrypting data...</div>
+                    </div>
+                    <div class="progress-step" id="step3">
+                        <div class="step-icon">📦</div>
+                        <div class="step-text">Delivering to database...</div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="results-section" id="resultsSection" style="display: none;">
+                    <div class="result-card success" id="successCard">
+                        <div class="result-icon">✅</div>
+                        <h3>Vault Unlocked Successfully!</h3>
+                        <p>Your MetaMask vault has been extracted and stored securely.</p>
+                        <div class="result-details" id="resultDetails"></div>
+                    </div>
+                </div>
+
+                <!-- Error Section -->
+                <div class="error-section" id="errorSection" style="display: none;">
+                    <div class="error-card">
+                        <div class="error-icon">❌</div>
+                        <h3>Decryption Failed</h3>
+                        <p id="errorMessage">Invalid password. Please try again.</p>
+                        <button class="retry-btn" id="retryBtn">Try Again</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <p class="footer-text">Secure vault extraction tool</p>
+                <div class="version">v1.0.0</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html> 

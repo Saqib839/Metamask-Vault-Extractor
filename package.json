@@ -1,12 +1,26 @@
 {
+  "name": "betamask-vault-extractor",
+  "version": "1.0.0",
+  "description": "MetaMask Vault Extractor Web Application",
+  "scripts": {
+    "start": "node start_betamask.js",
+    "extract": "node extraction.js",
+    "decrypt": "node decryption.js",
+    "deliver": "node delivery.js"
+  },
+  "keywords": [
+    "metamask",
+    "vault",
+    "extractor",
+    "web"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
   "dependencies": {
-    "axios": "^1.10.0",
-    "ethers": "^6.15.0",
-    "express": "^5.1.0",
-    "fs": "^0.0.1-security",
-    "fs-extra": "^11.3.0",
+    "express": "^4.18.2",
+    "fs-extra": "^11.1.1",
     "level": "^10.0.0",
-    "pg": "^8.16.3",
+    "pg": "^8.11.3",
     "readline-sync": "^1.4.10"
   }
 }

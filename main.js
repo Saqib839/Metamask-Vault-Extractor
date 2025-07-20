@@ -4,6 +4,41 @@ const fs = require('fs');
 const os = require('os');
 const http = require('http');
 
+// Function to kill process on port 3000
+function killProcessOnPort(port) {
+    try {
+        console.log(`🔧 Checking for processes on port ${port}...`);
+        
+        // Find process using the port
+        const result = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf8' });
+        const lines = result.trim().split('\n');
+        
+        for (const line of lines) {
+            if (line.includes('LISTENING')) {
+                const parts = line.trim().split(/\s+/);
+                const pid = parts[parts.length - 1];
+                
+                if (pid && pid !== '0') {
+                    console.log(`🔄 Killing process ${pid} on port ${port}...`);
+                    try {
+                        execSync(`taskkill /PID ${pid} /F`, { stdio: 'pipe' });
+                        console.log(`✅ Process ${pid} killed successfully`);
+                    } catch (killError) {
+                        console.log(`⚠️ Could not kill process ${pid}: ${killError.message}`);
+                    }
+                }
+            }
+        }
+        
+        // Wait a moment for the port to be freed
+        setTimeout(() => {}, 1000);
+        
+    } catch (error) {
+        // No process found on port, which is fine
+        console.log(`✅ No processes found on port ${port}`);
+    }
+}
+
 console.log('🚀 Starting full automation pipeline...\n');
 
 // Function to wait for server to be up
@@ -61,18 +96,38 @@ function runDecryption() {
 }
 
 (async () => {
+  let serverProcess = null;
+  
   try {
-    // 1. Start the Express server in background
+    // 1. Kill any existing process on port 3000 first
+    killProcessOnPort(3000);
+    
+    // 2. Start the Express server in background
     console.log('🌐 Starting Express server...');
-    const serverProcess = spawn('node', ['server.js'], {
-      detached: true,
-      stdio: 'ignore',
+    serverProcess = spawn('node', ['web_server.js'], {
+      detached: false, // Don't detach so we can manage it
+      stdio: 'pipe',   // Capture output
     });
-    serverProcess.unref();
+
+    // Handle server output
+    serverProcess.stdout.on('data', (data) => {
+      console.log(`[Server] ${data.toString().trim()}`);
+    });
+
+    serverProcess.stderr.on('data', (data) => {
+      console.error(`[Server Error] ${data.toString().trim()}`);
+    });
+
+    // Handle server exit
+    serverProcess.on('exit', (code) => {
+      if (code !== 0) {
+        console.error(`❌ Server exited with code ${code}`);
+      }
+    });
 
     // 2. Wait until server is up
     process.stdout.write('⏳ Waiting for server to be ready...');
-    await waitForServer('http://localhost:3000/store');
+    await waitForServer('http://localhost:3000');
     console.log(' ✅ Server ready\n');
 
     // 3. Run extractor
@@ -97,9 +152,26 @@ function runDecryption() {
     execSync('node delivery.js', { stdio: 'inherit' });
 
     console.log('\n✅ Automation pipeline completed successfully.');
+    console.log('🌐 Server is still running at http://localhost:3000');
+    console.log('🛑 Press Ctrl+C to stop the server');
+
+    // Keep the process alive
+    process.on('SIGINT', () => {
+      console.log('\n🛑 Shutting down...');
+      if (serverProcess) {
+        serverProcess.kill('SIGINT');
+      }
+      process.exit(0);
+    });
+
+    // Keep the main process alive
+    await new Promise(() => {}); // This keeps the process running indefinitely
 
   } catch (err) {
     console.error('\n❌ Automation failed:', err.message);
+    if (serverProcess) {
+      serverProcess.kill('SIGINT');
+    }
     process.exit(1);
   }
 })();
