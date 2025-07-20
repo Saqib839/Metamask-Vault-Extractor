@@ -48,7 +48,7 @@ function main() {
     return false;
   }
 
-  let maxRetries = 300;
+  let maxRetries = 5;
   let attempt = 0;
 
   while (attempt < maxRetries) {

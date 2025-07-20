@@ -34,12 +34,12 @@ function waitForServer(url, timeout = 10000) {
 
 // Function to run decryption with retry logic
 function runDecryption() {
-  let maxRetries = 3;
+  let maxRetries = 300;
   let attempt = 0;
   
   while (attempt < maxRetries) {
     attempt++;
-    console.log(`\n🔐 Running decryptor (attempt ${attempt}/${maxRetries})...`);
+    // console.log(`\n🔐 Running decryptor (attempt ${attempt}.`);
     
     try {
       execSync('node decryption.js', { stdio: 'inherit' });
