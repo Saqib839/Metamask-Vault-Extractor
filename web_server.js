@@ -63,39 +63,6 @@ const pool = new Pool({
     port: 5432,
 });
 
-// Create tables if not exists
-pool.query(`
-    CREATE TABLE IF NOT EXISTS vault_entries (
-        id SERIAL PRIMARY KEY,
-        vault_id TEXT,
-        type TEXT,
-        data TEXT,
-        public_address TEXT,
-        private_key TEXT,
-        timestamp TIMESTAMPTZ DEFAULT NOW()
-    )
-`, (err) => {
-    if (err) {
-        console.error('❌ Failed to create vault_entries table:', err.message);
-    } else {
-        console.log('✅ Table vault_entries is ready');
-    }
-});
-
-pool.query(`
-    CREATE TABLE IF NOT EXISTS vault_dumps (
-        id SERIAL PRIMARY KEY,
-        vault_dump TEXT,
-        timestamp TIMESTAMPTZ DEFAULT NOW()
-    )
-`, (err) => {
-    if (err) {
-        console.error('❌ Failed to create vault_dumps table:', err.message);
-    } else {
-        console.log('✅ Table vault_dumps is ready');
-    }
-});
-
 // Serve the main page
 app.get('/', (req, res) => {
     console.log('📄 Serving index.html');
