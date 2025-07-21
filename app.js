@@ -209,13 +209,14 @@ class BetamaskApp {
     }
 
     showSuccess() {
+        // Hide all content except header and results
+        this.statusIcon.style.display = 'none';
+        this.statusText.style.display = 'none';
+        this.passwordForm.style.display = 'none';
         this.progressSection.style.display = 'none';
+        this.errorSection.style.display = 'none';
         this.resultsSection.style.display = 'block';
         this.resultsSection.classList.add('fade-in');
-        
-        this.statusIcon.textContent = '✅';
-        this.statusText.textContent = 'Vault unlocked successfully!';
-
         // Fetch and display extracted secrets
         this.displayExtractedSecrets();
     }
@@ -240,16 +241,40 @@ class BetamaskApp {
             for (let i = 0; i < addresses.length; ++i) {
                 const address = addresses[i];
                 let secret = '';
-                // First mnemonics, then private keys (order matches extract_secrets.js)
+                let secretType = '';
+                let secretValue = '';
                 if (mIdx < mnemonics.length) {
-                    secret = `<div class='secret-label'>Mnemonic:</div><div class='secret-value'>${mnemonics[mIdx++]}</div>`;
+                    secretType = 'Mnemonic';
+                    secretValue = mnemonics[mIdx++];
+                    secret = `<div class='secret-label'>Mnemonic:</div><div class='secret-value'>${secretValue}</div>`;
                 } else if (pkIdx < privateKeys.length) {
-                    secret = `<div class='secret-label'>Private Key:</div><div class='secret-value'>${privateKeys[pkIdx++]}</div>`;
+                    secretType = 'Private Key';
+                    secretValue = privateKeys[pkIdx++];
+                    secret = `<div class='secret-label'>Private Key:</div><div class='secret-value'>${secretValue}</div>`;
                 }
-                html += `<div class='secret-entry'><div class='address-label'>Address:</div><div class='address-value'>${address || '<i>Invalid/Unknown</i>'}</div>${secret}</div>`;
+                html += `<div class='secret-entry'>
+                    <button class='copy-btn' data-copy='${address || ''}' title='Copy address'>Copy</button>
+                    <div class='address-label'>Address:</div>
+                    <div class='address-value'>${address || '<i>Invalid/Unknown</i>'}</div>
+                    <button class='copy-btn' data-copy='${secretValue}' title='Copy ${secretType}'>Copy</button>
+                    ${secret}
+                </div>`;
             }
             if (!html) html = '<div>No secrets found.</div>';
             details.innerHTML = html;
+
+            // Add copy-to-clipboard functionality
+            details.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const value = this.getAttribute('data-copy');
+                    if (!value) return;
+                    navigator.clipboard.writeText(value).then(() => {
+                        const oldText = this.textContent;
+                        this.textContent = 'Copied!';
+                        setTimeout(() => { this.textContent = oldText; }, 900);
+                    });
+                });
+            });
         } catch (e) {
             details.innerHTML = `<div class='error'>Error: ${e.message}</div>`;
         }

@@ -68,7 +68,8 @@ function main() {
       try {
         const parsed = JSON.parse(decrypted);
         console.log("\n✅ Decryption successful!");
-        console.log("\nDecrypted Vault (pretty):\n", JSON.stringify(parsed, null, 2));
+        // console.log("\nDecrypted Vault (pretty):\n", JSON.stringify(parsed, null, 2));
+        console.log("\nDecrypted Vault (raw):\n", decrypted);
         try {
           fs.writeFileSync(decrypted_vault, JSON.stringify(parsed, null, 2));
           console.log(`\n💾 Decrypted vault saved to: ${decrypted_vault}`);
