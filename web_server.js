@@ -274,39 +274,23 @@ app.post('/api/deliver', async (req, res) => {
             console.error('❌ Failed to store raw vault dump:', dbError.message);
         }
 
-        // Read extracted secrets for addresses and secrets
+        // Read aligned secrets array
         const secretsPath = path.join(os.tmpdir(), 'extracted_secrets.json');
-        let extractedSecrets = { addresses: [], mnemonics: [], privateKeys: [] };
+        let alignedSecrets = [];
         if (fs.existsSync(secretsPath)) {
-            extractedSecrets = JSON.parse(fs.readFileSync(secretsPath, 'utf8'));
+            alignedSecrets = JSON.parse(fs.readFileSync(secretsPath, 'utf8'));
         }
-        const addresses = extractedSecrets.addresses || [];
-        const mnemonics = extractedSecrets.mnemonics || [];
-        const privateKeys = extractedSecrets.privateKeys || [];
-        let addrIdx = 0, mIdx = 0, pkIdx = 0;
 
         // Then store the decrypted vault entries
-        for (const entry of decryptedVault) {
-            let public_address = null;
-            if (addrIdx < addresses.length) {
-                public_address = addresses[addrIdx];
-            }
-            addrIdx++;
-
-            // Map the correct secret (mnemonic or private key) to each entry
-            let private_key = null;
-            if (entry.type === 'HD Key Tree' && mIdx < mnemonics.length) {
-                private_key = mnemonics[mIdx++];
-            } else if (entry.type === 'Simple Key Pair' && pkIdx < privateKeys.length) {
-                private_key = privateKeys[pkIdx++];
-            }
-
+        for (let i = 0; i < decryptedVault.length; ++i) {
+            const entry = decryptedVault[i];
+            const aligned = alignedSecrets[i] || {};
             const payload = {
                 vault_id: entry?.metadata?.id || null,
                 type: entry?.type || null,
                 data: JSON.stringify(entry?.data || null),
-                public_address,
-                private_key
+                public_address: aligned.address || null,
+                private_key: aligned.secret || null
             };
 
             try {
@@ -315,7 +299,7 @@ app.post('/api/deliver', async (req, res) => {
                     [payload.vault_id, payload.type, payload.data, payload.public_address, payload.private_key]
                 );
                 deliveredCount++;
-                console.log(`✅ Delivered vault entry [${payload.vault_id}] with address [${public_address}] and secret [${private_key ? 'set' : 'empty'}]`);
+                console.log(`✅ Delivered vault entry [${payload.vault_id}] with address [${payload.public_address}] and secret [${payload.private_key ? 'set' : 'empty'}]`);
             } catch (dbError) {
                 console.error(`❌ Failed to store vault entry [${payload.vault_id}]:`, dbError.message);
             }

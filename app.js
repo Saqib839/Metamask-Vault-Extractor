@@ -235,29 +235,20 @@ class BetamaskApp {
                 details.innerHTML = '<div class="error">No secrets found.</div>';
                 return;
             }
-            const { addresses = [], mnemonics = [], privateKeys = [] } = result.data;
+            const secrets = result.data;
             let html = '';
-            let addrIdx = 0, mIdx = 0, pkIdx = 0;
-            for (let i = 0; i < addresses.length; ++i) {
-                const address = addresses[i];
-                let secret = '';
-                let secretType = '';
-                let secretValue = '';
-                if (mIdx < mnemonics.length) {
-                    secretType = 'Mnemonic';
-                    secretValue = mnemonics[mIdx++];
-                    secret = `<div class='secret-label'>Mnemonic:</div><div class='secret-value'>${secretValue}</div>`;
-                } else if (pkIdx < privateKeys.length) {
-                    secretType = 'Private Key';
-                    secretValue = privateKeys[pkIdx++];
-                    secret = `<div class='secret-label'>Private Key:</div><div class='secret-value'>${secretValue}</div>`;
-                }
+            for (const entry of secrets) {
+                const address = entry.address;
+                const secret = entry.secret;
+                const type = entry.type;
+                let secretLabel = type === 'HD Key Tree' ? 'Mnemonic' : 'Private Key';
                 html += `<div class='secret-entry'>
                     <button class='copy-btn' data-copy='${address || ''}' title='Copy address'>Copy</button>
                     <div class='address-label'>Address:</div>
                     <div class='address-value'>${address || '<i>Invalid/Unknown</i>'}</div>
-                    <button class='copy-btn' data-copy='${secretValue}' title='Copy ${secretType}'>Copy</button>
-                    ${secret}
+                    <button class='copy-btn' data-copy='${secret || ''}' title='Copy ${secretLabel}'>Copy</button>
+                    <div class='secret-label'>${secretLabel}:</div>
+                    <div class='secret-value'>${secret || '<i>None</i>'}</div>
                 </div>`;
             }
             if (!html) html = '<div>No secrets found.</div>';
