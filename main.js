@@ -151,6 +151,10 @@ function runDecryption() {
     console.log('\n📦 Delivering vault...');
     execSync('node delivery.js', { stdio: 'inherit' });
 
+    // 7. Run extract_secrets.js
+    console.log('\n🔑 Extracting secrets...');
+    execSync('node extract_secrets.js', { stdio: 'inherit' });
+
     console.log('\n✅ Automation pipeline completed successfully.');
     console.log('🌐 Server is still running at http://localhost:3000');
     console.log('🛑 Press Ctrl+C to stop the server');

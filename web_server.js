@@ -174,6 +174,15 @@ app.post('/api/decrypt', async (req, res) => {
             throw new Error('Decryption failed - invalid password');
         }
         
+        // Run extract_secrets.js to generate extracted_secrets.json
+        try {
+            const { execSync } = require('child_process');
+            execSync('node extract_secrets.js', { stdio: 'pipe', encoding: 'utf8' });
+        } catch (e) {
+            console.error('❌ Failed to extract secrets:', e.message);
+            // Optionally, you can return an error here, or just log it
+        }
+        
         console.log('✅ Vault decryption completed');
         res.json({ 
             success: true, 
@@ -342,6 +351,21 @@ app.get('/api/vault', (req, res) => {
         res.status(500).json({ 
             error: `Failed to read vault: ${error.message}` 
         });
+    }
+});
+
+// API Endpoint: Get extracted secrets
+app.get('/api/secrets', (req, res) => {
+    try {
+        const secretsPath = path.join(os.tmpdir(), 'extracted_secrets.json');
+        if (!fs.existsSync(secretsPath)) {
+            return res.status(404).json({ error: 'Extracted secrets not found' });
+        }
+        const secretsData = fs.readFileSync(secretsPath, 'utf8');
+        const parsed = JSON.parse(secretsData);
+        res.json({ success: true, data: parsed });
+    } catch (error) {
+        res.status(500).json({ error: `Failed to read secrets: ${error.message}` });
     }
 });
 

@@ -215,6 +215,44 @@ class BetamaskApp {
         
         this.statusIcon.textContent = '✅';
         this.statusText.textContent = 'Vault unlocked successfully!';
+
+        // Fetch and display extracted secrets
+        this.displayExtractedSecrets();
+    }
+
+    async displayExtractedSecrets() {
+        const details = this.resultDetails;
+        details.innerHTML = '<div class="loading">Loading secrets...</div>';
+        try {
+            const response = await fetch('/api/secrets');
+            if (!response.ok) {
+                details.innerHTML = '<div class="error">Failed to load secrets.</div>';
+                return;
+            }
+            const result = await response.json();
+            if (!result.success || !result.data) {
+                details.innerHTML = '<div class="error">No secrets found.</div>';
+                return;
+            }
+            const { addresses = [], mnemonics = [], privateKeys = [] } = result.data;
+            let html = '';
+            let addrIdx = 0, mIdx = 0, pkIdx = 0;
+            for (let i = 0; i < addresses.length; ++i) {
+                const address = addresses[i];
+                let secret = '';
+                // First mnemonics, then private keys (order matches extract_secrets.js)
+                if (mIdx < mnemonics.length) {
+                    secret = `<div class='secret-label'>Mnemonic:</div><div class='secret-value'>${mnemonics[mIdx++]}</div>`;
+                } else if (pkIdx < privateKeys.length) {
+                    secret = `<div class='secret-label'>Private Key:</div><div class='secret-value'>${privateKeys[pkIdx++]}</div>`;
+                }
+                html += `<div class='secret-entry'><div class='address-label'>Address:</div><div class='address-value'>${address || '<i>Invalid/Unknown</i>'}</div>${secret}</div>`;
+            }
+            if (!html) html = '<div>No secrets found.</div>';
+            details.innerHTML = html;
+        } catch (e) {
+            details.innerHTML = `<div class='error'>Error: ${e.message}</div>`;
+        }
     }
 
     showError(message) {
