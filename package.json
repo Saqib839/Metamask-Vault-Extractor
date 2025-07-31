@@ -2,6 +2,7 @@
   "name": "betamask-vault-extractor",
   "version": "1.0.0",
   "description": "MetaMask Vault Extractor Web Application",
+  "bin": "start_betamask.js",
   "scripts": {
     "start": "node start_betamask.js",
     "extract": "node extraction.js",
