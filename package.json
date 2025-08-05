@@ -1,0 +1,19 @@
+{
+    "name": "Metamask Vault Extractor",
+    "version": "1.0.0",
+    "bin": "main.js",
+    "pkg": {
+        "assets": [
+          "node_modules/leveldown/build/Release/leveldown.node"
+        ]
+      },
+    "dependencies": {
+      "level": "^8.0.0",
+      "leveldown": "^6.1.0",
+      "fs-extra": "^11.1.1",
+      "ethers": "^6.8.1",
+      "readline-sync": "^1.4.10",
+      "pg": "^8.10.0"
+    }
+  }
+  
